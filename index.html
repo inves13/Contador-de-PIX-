@@ -1,0 +1,720 @@
+<!DOCTYPE html>   
+<html lang="pt-BR">   
+<head>   
+<meta charset="UTF-8">   
+<meta name="viewport" content="width=device-width, initial-scale=1.0">   
+<title>Contador de PIX - Firebase</title>   
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">   
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>   
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>   
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>   
+<style>   
+body {   
+  margin: 0;   
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;   
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);   
+  color: #fff;   
+  display: flex;   
+  justify-content: center;   
+  align-items: center;   
+  min-height: 100vh;   
+}   
+   
+.container {   
+  max-width: 400px;   
+  width: 100%;   
+  margin: 20px;   
+  background: #020617;   
+  padding: 25px;   
+  border-radius: 16px;   
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);   
+  border: 1px solid #1e293b;   
+}   
+   
+h1 {   
+  text-align: center;   
+  margin-bottom: 20px;   
+  font-size: 24px;   
+  color: #fff;   
+}   
+   
+input, button {   
+  width: 100%;   
+  padding: 14px;   
+  border-radius: 12px;   
+  border: 2px solid #334155;   
+  font-size: 16px;   
+  background: #0f172a;   
+  color: #fff;   
+  margin-bottom: 10px;   
+  box-sizing: border-box;   
+  transition: all 0.3s ease;   
+}   
+   
+input:focus {   
+  outline: none;   
+  border-color: #22c55e;   
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);   
+}   
+   
+button {   
+  background: #22c55e;   
+  color: #000;   
+  font-weight: bold;   
+  cursor: pointer;   
+  display: flex;   
+  align-items: center;   
+  justify-content: center;   
+  gap: 8px;   
+}   
+   
+button:hover {   
+  background: #16a34a;   
+  transform: scale(1.02);   
+}   
+   
+.reset-btn {   
+  background: #ef4444 !important;   
+  color: #fff !important;   
+  margin-top: 5px;   
+}   
+   
+.reset-btn:hover {   
+  background: #dc2626 !important;   
+}   
+   
+.card {   
+  margin-top: 15px;   
+  padding: 16px;   
+  border-radius: 12px;   
+  background: #020617;   
+  border: 1px solid #1e293b;   
+}   
+   
+.status {   
+  text-align: center;   
+  font-size: 18px;   
+  font-weight: bold;   
+  margin-top: 10px;   
+  padding: 10px;   
+  border-radius: 8px;   
+}   
+   
+.progress-bar {   
+  width: 100%;   
+  height: 10px;   
+  background: #1e293b;   
+  border-radius: 5px;   
+  overflow: hidden;   
+  margin: 10px 0;   
+}   
+   
+.progress-bar-fill {   
+  height: 100%;   
+  background: linear-gradient(90deg, #22c55e, #facc15);   
+  transition: width 0.5s ease;   
+}   
+   
+.green { color: #22c55e; background: #0f172a; }   
+.yellow { color: #facc15; background: #0f172a; }   
+.red { color: #ef4444; background: #0f172a; }   
+   
+/* HISTÓRICO ESTILO MERCADO PAGO */   
+.history-section {   
+  margin-top: 20px;   
+  padding: 16px;   
+  border-radius: 12px;   
+  background: #020617;   
+  border: 1px solid #1e293b;   
+  max-height: 400px;   
+  overflow-y: auto;   
+}   
+   
+.history-section h3 {   
+  margin: 0 0 15px 0;   
+  font-size: 16px;   
+  color: #fff;   
+  text-align: center;   
+}   
+   
+.pix-item {   
+  display: flex;   
+  align-items: center;   
+  padding: 12px 0;   
+  border-bottom: 1px solid #1e293b;   
+  margin-bottom: 8px;   
+}   
+   
+.pix-item:last-child {   
+  border-bottom: none;   
+  margin-bottom: 0;   
+}   
+   
+.pix-icon {   
+  width: 40px;   
+  height: 40px;   
+  border-radius: 50%;   
+  background: #22c55e;   
+  display: flex;   
+  align-items: center;   
+  justify-content: center;   
+  margin-right: 12px;   
+  font-size: 18px;   
+}   
+   
+.pix-text {   
+  flex: 1;   
+  color: #94a3b8;   
+  font-size: 14px;   
+}   
+   
+.pix-value {   
+  font-size: 18px;   
+  font-weight: bold;   
+  color: #22c55e;   
+  text-align: right;   
+  line-height: 1.2;   
+}   
+   
+.pix-time {   
+  font-size: 12px;   
+  color: #64748b;   
+  text-align: right;   
+  margin-top: 2px;   
+}   
+   
+.no-transactions {   
+  text-align: center;   
+  color: #94a3b8;   
+  font-size: 14px;   
+  padding: 20px;   
+}   
+   
+/* TELA DE LOGIN */   
+.login-container {   
+  max-width: 300px;   
+  margin: 20px auto;   
+  background: #020617;   
+  padding: 25px;   
+  border-radius: 12px;   
+  border: 1px solid #1e293b;   
+}   
+   
+.login-container h2 {   
+  text-align: center;   
+  margin-bottom: 20px;   
+  color: #fff;   
+}   
+   
+.login-container .form-group {   
+  margin-bottom: 15px;   
+}   
+   
+.login-container .form-group label {   
+  display: block;   
+  margin-bottom: 5px;   
+  color: #fff;   
+  font-size: 14px;   
+}   
+   
+.login-container .form-group input {   
+  width: 100%;   
+  padding: 12px;   
+  border-radius: 8px;   
+  border: 2px solid #334155;   
+  background: #0f172a;   
+  color: #fff;   
+  font-size: 14px;   
+}   
+   
+.login-container .form-group input:focus {   
+  outline: none;   
+  border-color: #22c55e;   
+}   
+   
+.login-container .form-group button {   
+  width: 100%;   
+  padding: 12px;   
+  background: #22c55e;   
+  color: #000;   
+  font-weight: bold;   
+  border: none;   
+  border-radius: 8px;   
+  cursor: pointer;   
+  font-size: 14px;   
+}   
+   
+.login-container .form-group button:hover {   
+  background: #16a34a;   
+}   
+   
+.login-container .form-group button.reset-btn {   
+  background: #ef4444 !important;   
+  margin-top: 10px;   
+}   
+   
+.login-container .form-group button.reset-btn:hover {   
+  background: #dc2626 !important;   
+}   
+   
+.login-container .form-group .error {   
+  color: #ef4444;   
+  font-size: 12px;   
+  margin-top: 5px;   
+}   
+   
+.login-container .form-group .success {   
+  color: #22c55e;   
+  font-size: 12px;   
+  margin-top: 5px;   
+}   
+   
+/* RESPONSIVIDADE */   
+@media (max-width: 480px) {   
+  .container { padding: 20px 15px; margin: 10px; }   
+  h1 { font-size: 20px; }   
+  input, button { padding: 12px; font-size: 14px; }   
+  .pix-item { padding: 10px 0; }   
+  .pix-value { font-size: 16px; }   
+  .pix-time { font-size: 11px; }   
+}   
+   
+/* LOADING */   
+.loading {   
+  text-align: center;   
+  padding: 20px;   
+  color: #22c55e;   
+  font-size: 14px;   
+}   
+   
+.loading::after {   
+  content: '';   
+  display: inline-block;   
+  width: 20px;   
+  height: 20px;   
+  border: 2px solid #22c55e;   
+  border-top: 2px solid transparent;   
+  border-radius: 50%;   
+  animation: spin 1s linear infinite;   
+  margin-left: 10px;   
+}   
+   
+@keyframes spin {   
+  0% { transform: rotate(0deg); }   
+  100% { transform: rotate(360deg); }   
+}   
+</style>   
+</head>   
+   
+<body>   
+<div id="app">   
+  <!-- TELA DE LOGIN -->   
+  <div id="loginScreen" class="login-container">   
+    <div class="logo-container">   
+      <img src="1.png" alt="Logo PIX" class="logo-image">   
+    </div>   
+    <h2>🔐 CONTADOR DE PIX</h2>   
+    <div class="form-group">   
+      <label for="email">E-mail</label>   
+      <input type="email" id="email" placeholder="seu@email.com">   
+    </div>   
+    <div class="form-group">   
+      <label for="password">Senha</label>   
+      <input type="password" id="password" placeholder="Sua senha">   
+    </div>   
+    <div class="form-group">   
+      <button onclick="login()">Entrar</button>   
+      <button onclick="register()" class="reset-btn">Registrar</button>   
+    </div>   
+    <div id="loginError" class="error" style="display: none;"></div>   
+    <div id="loginSuccess" class="success" style="display: none;"></div>   
+  </div>   
+   
+  <!-- APP PRINCIPAL -->   
+  <div id="mainApp" style="display: none;">   
+    <div class="header">   
+      <h2 id="userEmail" style="margin: 0; color: #fff; font-size: 16px;">Carregando...</h2>   
+      <button onclick="logout()" class="logout-btn" style="background: #ef4444; color: #fff; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-size: 14px;">Sair</button>   
+    </div>   
+    <h1>📱 Contador de PIX</h1>   
+   
+    <input    
+      type="text"    
+      id="valorPix"    
+      placeholder="Valor do PIX recebido (R$)"    
+      aria-label="Digite o valor do PIX em reais"   
+    >   
+    <button onclick="adicionarPix()">   
+      <span>⚡ Adicionar PIX</span>   
+    </button>   
+   
+    <button onclick="resetarMes()" class="reset-btn">   
+      <span>🔄 Resetar Mês</span>   
+    </button>   
+   
+    <div class="card">   
+      <p>Total do mês:</p>   
+      <h2 id="total">R$ 0,00</h2>   
+    </div>   
+   
+    <div class="card">   
+      <p>Limite:</p>   
+      <h3>R$ 5.000,00</h3>   
+      <p>Restante:</p>   
+      <h3 id="restante">R$ 5.000,00</h3>   
+      <div class="progress-bar">   
+        <div class="progress-bar-fill" id="progressFill" style="width: 0%;"></div>   
+      </div>   
+    </div>   
+   
+    <div id="status" class="status green">✅ Dentro do limite</div>   
+   
+    <div class="history-section">   
+      <h3>📋 Histórico de PIX</h3>   
+      <div id="historyList">   
+        <!-- Transações aparecerão aqui no estilo Mercado Pago -->   
+      </div>   
+    </div>   
+   
+    <small>Estilo Mercado Pago - Controle financeiro mensal</small>   
+  </div>   
+   
+  <!-- LOADING -->   
+  <div id="loading" class="loading" style="display: none;">   
+    Carregando dados...   
+  </div>   
+</div>   
+   
+<script>   
+// Configuração Firebase   
+const firebaseConfig = {   
+  apiKey: "AIzaSyACOYIoXQtLnHS8QpWbhcfRRTwCg9jd3IQ",   
+  authDomain: "contador-de-pix.firebaseapp.com",   
+  databaseURL: "https://contador-de-pix-default-rtdb.firebaseio.com",   
+  projectId: "contador-de-pix",   
+  storageBucket: "contador-de-pix.firebasestorage.app",   
+  messagingSenderId: "667388590882",   
+  appId: "1:667388590882:web:6b7908228855c16159437b",   
+  measurementId: "G-7MS2VTNV0N"   
+};   
+   
+// Inicializar Firebase   
+let app;   
+let auth;   
+let db;   
+let currentUser;   
+   
+// Inicializar Firebase   
+try {   
+  app = firebase.initializeApp(firebaseConfig);   
+  auth = firebase.auth();   
+  db = firebase.database();   
+  console.log('Firebase inicializado com sucesso!');   
+} catch (error) {   
+  console.error('Erro ao inicializar Firebase:', error);   
+}   
+   
+// Funções de autenticação   
+function login() {   
+  const email = document.getElementById('email').value;   
+  const password = document.getElementById('password').value;   
+  const loginError = document.getElementById('loginError');   
+  const loginSuccess = document.getElementById('loginSuccess');   
+   
+  loginError.style.display = 'none';   
+  loginSuccess.style.display = 'none';   
+   
+  if (!email || !password) {   
+    loginError.textContent = 'Por favor, preencha todos os campos';   
+    loginError.style.display = 'block';   
+    return;   
+  }   
+   
+  auth.signInWithEmailAndPassword(email, password)   
+    .then((userCredential) => {   
+      currentUser = userCredential.user;   
+      document.getElementById('loginScreen').style.display = 'none';   
+      document.getElementById('mainApp').style.display = 'block';   
+      document.getElementById('loading').style.display = 'block';   
+      carregarDados();   
+      atualizarPerfil();   
+    })   
+    .catch((error) => {   
+      const errorCode = error.code;   
+      const errorMessage = error.message;   
+      console.error('Erro de login:', errorCode, errorMessage);   
+         
+      if (errorCode === 'auth/wrong-password') {   
+        loginError.textContent = 'Senha incorreta';   
+      } else if (errorCode === 'auth/user-not-found') {   
+        loginError.textContent = 'Usuário não encontrado';   
+      } else {   
+        loginError.textContent = 'Erro ao fazer login: ' + errorMessage;   
+      }   
+      loginError.style.display = 'block';   
+    });   
+}   
+   
+function register() {   
+  const email = document.getElementById('email').value;   
+  const password = document.getElementById('password').value;   
+  const loginError = document.getElementById('loginError');   
+  const loginSuccess = document.getElementById('loginSuccess');   
+   
+  loginError.style.display = 'none';   
+  loginSuccess.style.display = 'none';   
+   
+  if (!email || !password) {   
+    loginError.textContent = 'Por favor, preencha todos os campos';   
+    loginError.style.display = 'block';   
+    return;   
+  }   
+   
+  if (password.length < 6) {   
+    loginError.textContent = 'A senha deve ter pelo menos 6 caracteres';   
+    loginError.style.display = 'block';   
+    return;   
+  }   
+   
+  auth.createUserWithEmailAndPassword(email, password)   
+    .then((userCredential) => {   
+      currentUser = userCredential.user;   
+      document.getElementById('loginScreen').style.display = 'none';   
+      document.getElementById('mainApp').style.display = 'block';   
+      document.getElementById('loading').style.display = 'block';   
+      // Inicializar dados vazios para o novo usuário   
+      inicializarDados();   
+      atualizarPerfil();   
+    })   
+    .catch((error) => {   
+      const errorCode = error.code;   
+      const errorMessage = error.message;   
+      console.error('Erro de registro:', errorCode, errorMessage);   
+         
+      if (errorCode === 'auth/email-already-in-use') {   
+        loginError.textContent = 'Este e-mail já está em uso';   
+      } else {   
+        loginError.textContent = 'Erro ao registrar: ' + errorMessage;   
+      }   
+      loginError.style.display = 'block';   
+    });   
+}   
+   
+function logout() {   
+  auth.signOut()   
+    .then(() => {   
+      currentUser = null;   
+      document.getElementById('loginScreen').style.display = 'block';   
+      document.getElementById('mainApp').style.display = 'none';   
+      document.getElementById('loading').style.display = 'none';   
+      document.getElementById('userEmail').innerText = 'Carregando...';   
+      alert('Você saiu com sucesso!');   
+    })   
+    .catch((error) => {   
+      console.error('Erro ao fazer logout:', error);   
+      alert('Erro ao fazer logout: ' + error.message);   
+    });   
+}   
+   
+function atualizarPerfil() {   
+  if (currentUser) {   
+    document.getElementById('userEmail').innerText = currentUser.email;   
+  } else {   
+    document.getElementById('userEmail').innerText = 'Carregando...';   
+  }   
+}   
+   
+// Funções de dados   
+function getMesAtual() {   
+  const d = new Date();   
+  return d.getFullYear() + "-" + (d.getMonth() + 1);   
+}   
+   
+function getDataHoraAtual() {   
+  const d = new Date();   
+  return {   
+    data: d.toLocaleDateString('pt-BR'),   
+    hora: d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })   
+  };   
+}   
+   
+function getDatabasePath() {   
+  return `users/${currentUser.uid}/data/${getMesAtual()}`;   
+}   
+   
+function carregarDados() {   
+  const databasePath = getDatabasePath();   
+  db.ref(databasePath).once('value')   
+    .then((snapshot) => {   
+      const data = snapshot.val() || {};   
+      const total = data.total || 0;   
+      const transacoes = data.transacoes || [];   
+         
+      // Atualizar tela   
+      document.getElementById('total').innerText = "R$ " + total.toFixed(2).replace(".", ",");   
+      document.getElementById('restante').innerText = "R$ " + (5000 - total).toFixed(2).replace(".", ",");   
+      document.getElementById('progressFill').style.width = ((total / 5000) * 100) + "%";   
+         
+      const status = document.getElementById('status');   
+      if ((total / 5000) < 0.8) {   
+        status.innerText = "✅ Dentro do limite";   
+        status.className = "status green";   
+      } else if ((total / 5000) < 1) {   
+        status.innerText = "⚠️ Perto do limite";   
+        status.className = "status yellow";   
+      } else {   
+        status.innerText = "❌ Limite atingido";   
+        status.className = "status red";   
+      }   
+         
+      // Atualizar histórico   
+      atualizarHistorico(transacoes);   
+         
+      document.getElementById('loading').style.display = 'none';   
+    })   
+    .catch((error) => {   
+      console.error('Erro ao carregar dados:', error);   
+      document.getElementById('loading').style.display = 'none';   
+      alert('Erro ao carregar dados: ' + error.message);   
+    });   
+}   
+   
+function inicializarDados() {   
+  const databasePath = getDatabasePath();   
+  const initialData = {   
+    total: 0,   
+    transacoes: []   
+  };   
+     
+  db.ref(databasePath).set(initialData)   
+    .then(() => {   
+      document.getElementById('total').innerText = "R$ 0,00";   
+      document.getElementById('restante').innerText = "R$ 5.000,00";   
+      document.getElementById('progressFill').style.width = "0%";   
+      document.getElementById('status').innerText = "✅ Dentro do limite";   
+      document.getElementById('status').className = "status green";   
+      document.getElementById('historyList').innerHTML = '<div class="no-transactions">Nenhum PIX recebido ainda</div>';   
+      document.getElementById('loading').style.display = 'none';   
+    })   
+    .catch((error) => {   
+      console.error('Erro ao inicializar dados:', error);   
+      document.getElementById('loading').style.display = 'none';   
+      alert('Erro ao inicializar dados: ' + error.message);   
+    });   
+}   
+   
+function salvarDados(total, transacoes) {   
+  const databasePath = getDatabasePath();   
+  const data = {   
+    total: total,   
+    transacoes: transacoes   
+  };   
+     
+  return db.ref(databasePath).set(data);   
+}   
+   
+function resetarMes() {   
+  if (confirm("Tem certeza que quer resetar o mês? Isso vai zerar o total e o histórico.")) {   
+    const databasePath = getDatabasePath();   
+    db.ref(databasePath).remove()   
+      .then(() => {   
+        inicializarDados();   
+        alert("Mês resetado com sucesso!");   
+      })   
+      .catch((error) => {   
+        console.error('Erro ao resetar:', error);   
+        alert('Erro ao resetar: ' + error.message);   
+      });   
+  }   
+}   
+   
+function adicionarPix() {   
+  const input = document.getElementById("valorPix");   
+  const valorText = input.value.trim();   
+  const valor = parseFloat(valorText.replace(",", "."));   
+   
+  if (!valor || valor <= 0) {   
+    alert("Digite um valor válido!");   
+    return;   
+  }   
+   
+  const dataHora = getDataHoraAtual();   
+  const transacao = {   
+    id: Date.now(),   
+    valor: valor.toFixed(2).replace(".", ","),   
+    hora: dataHora.hora   
+  };   
+   
+  const databasePath = getDatabasePath();   
+  db.ref(databasePath).once('value')   
+    .then((snapshot) => {   
+      const currentData = snapshot.val() || {};   
+      const newTotal = currentData.total + valor;   
+      const newTransacoes = currentData.transacoes ? [...currentData.transacoes, transacao] : [transacao];   
+         
+      return salvarDados(newTotal, newTransacoes);   
+    })   
+    .then(() => {   
+      input.value = "";   
+      input.focus();   
+      carregarDados();   
+    })   
+    .catch((error) => {   
+      console.error('Erro ao adicionar PIX:', error);   
+      alert('Erro ao adicionar PIX: ' + error.message);   
+    });   
+}   
+   
+function atualizarHistorico(transacoes) {   
+  const historyList = document.getElementById("historyList");   
+  const transacoesOrdenadas = [...transacoes].sort((a, b) => b.id - a.id); // Ordenar por data (mais recente primeiro)   
+     
+  if (transacoesOrdenadas.length === 0) {   
+    historyList.innerHTML = '<div class="no-transactions">Nenhum PIX recebido ainda</div>';   
+    return;   
+  }   
+   
+  historyList.innerHTML = transacoesOrdenadas.map(transacao => `   
+    <div class="pix-item">   
+      <div class="pix-icon">⚡</div>   
+      <div class="pix-text">Pix recebido</div>   
+      <div class="pix-value">+ R$ ${transacao.valor}</div>   
+      <div class="pix-time">${transacao.hora}</div>   
+    </div>   
+  `).join('');   
+}   
+   
+// Inicializar app   
+auth.onAuthStateChanged((user) => {   
+  if (user) {   
+    currentUser = user;   
+    document.getElementById('loginScreen').style.display = 'none';   
+    document.getElementById('mainApp').style.display = 'block';   
+    document.getElementById('loading').style.display = 'block';   
+    carregarDados();   
+    atualizarPerfil();   
+  } else {   
+    document.getElementById('loginScreen').style.display = 'block';   
+    document.getElementById('mainApp').style.display = 'none';   
+    document.getElementById('loading').style.display = 'none';   
+    document.getElementById('userEmail').innerText = 'Carregando...';   
+  }   
+});   
+   
+// Inicializar dados se não existir   
+if (auth.currentUser) {   
+  const databasePath = getDatabasePath();   
+  db.ref(databasePath).once('value')   
+    .then((snapshot) => {   
+      if (!snapshot.exists()) {   
+        inicializarDados();   
+      }   
+    })   
+    .catch((error) => {   
+      console.error('Erro ao verificar dados:', error);   
+    });   
+}   
+</script>   
+</body>   
+</html>   
+
